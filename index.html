@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Space Dodge Game</title>
+    <style>
+        body { margin: 0; background: #000; overflow: hidden; display: flex; justify-content: center; align-items: center; height: 100vh; color: white; font-family: Arial, sans-serif; }
+        canvas { border: 2px solid #555; background: #050505; }
+        #ui { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none; }
+    </style>
+</head>
+<body>
+
+    <div id="ui">
+        <h1 id="score">Skor: 0</h1>
+        <p id="msg">Gunakan Panah Kiri/Kanan untuk Bergerak</p>
+    </div>
+    <canvas id="gameCanvas"></canvas>
+
+<script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const scoreElement = document.getElementById("score");
+
+    // Ukuran Layar
+    canvas.width = 400;
+    canvas.height = 600;
+
+    // Variabel Game
+    let score = 0;
+    let gameOver = false;
+    let player = { x: 180, y: 530, w: 40, h: 40, speed: 7 };
+    let enemies = [];
+    let enemySpeed = 3;
+    let frames = 0;
+
+    // Input Keyboard
+    let keys = {};
+    window.addEventListener("keydown", (e) => keys[e.code] = true);
+    window.addEventListener("keyup", (e) => keys[e.code] = false);
+
+    function spawnEnemy() {
+        let size = Math.random() * 30 + 20;
+        enemies.push({
+            x: Math.random() * (canvas.width - size),
+            y: -size,
+            w: size,
+            h: size,
+            color: "#ff4444"
+        });
+    }
+
+    function update() {
+        if (gameOver) return;
+
+        // Gerak Player
+        if (keys["ArrowLeft"] && player.x > 0) player.x -= player.speed;
+        if (keys["ArrowRight"] && player.x < canvas.width - player.w) player.x += player.speed;
+
+        // Munculkan Musuh
+        frames++;
+        if (frames % 40 === 0) spawnEnemy();
+
+        // Update Musuh
+        enemies.forEach((enemy, index) => {
+            enemy.y += enemySpeed;
+
+            // Cek Tabrakan
+            if (player.x < enemy.x + enemy.w &&
+                player.x + player.w > enemy.x &&
+                player.y < enemy.y + enemy.h &&
+                player.y + player.h > enemy.y) {
+                gameOver = true;
+                document.getElementById("msg").innerHTML = "GAME OVER! Tekan F5 untuk Main Lagi";
+            }
+
+            // Hapus musuh lewat layar & tambah skor
+            if (enemy.y > canvas.height) {
+                enemies.splice(index, 1);
+                score++;
+                scoreElement.innerText = "Skor: " + score;
+                if (score % 10 === 0) enemySpeed += 0.5; // Makin lama makin cepat
+            }
+        });
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Gambar Pesawat (Segitiga Biru)
+        ctx.fillStyle = "#00d4ff";
+        ctx.beginPath();
+        ctx.moveTo(player.x + player.w / 2, player.y);
+        ctx.lineTo(player.x, player.y + player.h);
+        ctx.lineTo(player.x + player.w, player.y + player.h);
+        ctx.fill();
+
+        // Gambar Musuh (Kotak Merah/Meteor)
+        enemies.forEach(enemy => {
+            ctx.fillStyle = enemy.color;
+            ctx.fillRect(enemy.x, enemy.y, enemy.w, enemy.h);
+        });
+
+        requestAnimationFrame(() => {
+            update();
+            draw();
+        });
+    }
+
+    draw();
+</script>
+</body>
+</html>
